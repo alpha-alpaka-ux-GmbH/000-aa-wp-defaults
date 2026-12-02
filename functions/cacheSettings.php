@@ -66,6 +66,24 @@ class CacheSettings
     }
 
     /**
+     * Clears the Comet Cache if the plugin is active.
+     *
+     * @return bool True if the cache was cleared, false if Comet Cache is unavailable.
+     */
+    public static function clearCometCache()
+    {
+        // Die API-Klasse gibt es nur, solange Comet Cache aktiv ist.
+        if (!class_exists('comet_cache')) {
+            return false;
+        }
+
+        // wipe() statt clear(): clear() leert nur den Host der aktuellen Anfrage.
+        \comet_cache::wipe();
+
+        return true;
+    }
+
+    /**
      * Clears the compiled Blade views.
      *
      * They survive a deploy, so without this the previously compiled version keeps
@@ -106,7 +124,7 @@ class CacheSettings
     }
 
     /**
-     * Checks the URL parameter to clear WP Rocket Cache and triggers cache clearing.
+     * Checks the URL parameter to clear the page cache (WP Rocket or Comet Cache) and triggers cache clearing.
      *
      * @return void
      */
@@ -134,11 +152,25 @@ class CacheSettings
                 return;
             }
 
-            // Auf Staging/Dev ist WP Rocket absichtlich deaktiviert - nur auf Production
+            try {
+                if (self::clearCometCache()) {
+                    return;
+                }
+            } catch (\Throwable $e) {
+                // Kein Fatal Error samt Recovery-Mail an die Admin-Adresse, Details nur ins Log.
+                error_log('aa-wp-defaults: Comet Cache could not be wiped: ' . $e->getMessage());
+                wp_die(
+                    'Cache clear failed: Comet Cache could not be wiped.',
+                    'Cache clear failed',
+                    ['response' => 500]
+                );
+            }
+
+            // Auf Staging/Dev sind die Cache-Plugins absichtlich deaktiviert - nur auf Production
             // ist ein wirkungsloser Purge ein Fehler, den der Deploy sehen muss.
             if (env('WP_ENV') === 'production') {
                 wp_die(
-                    'Cache clear failed: WP Rocket functions are unavailable.',
+                    'Cache clear failed: neither WP Rocket nor Comet Cache is active.',
                     'Cache clear failed',
                     ['response' => 500]
                 );

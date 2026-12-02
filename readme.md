@@ -9,7 +9,7 @@ It includes enhancements and maintenance modes to streamline WordPress performan
 The features are grouped into the following categories / files:
 
 - acfSync.php: Synchronizes ACF fields between environments.
-- cacheSettings.php: Configures caching settings for WordPress (especially for Rocket Cache Plugin).
+- cacheSettings.php: Configures caching settings for WordPress (especially for WP Rocket and Comet Cache).
 - cronJobs.php: adds several cronjob scheduling functions.
 - dashboard.php: removes default dashboard widgets
 - functions.php: several functions that are needed in multiple projects
